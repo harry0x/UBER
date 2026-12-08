@@ -1,450 +1,130 @@
-# Backend API Documentation
+<h1 align="center">🚕 Uber Clone: Ride Booking App (MERN)</h1>
 
-## `/users/register/` Endpoint
+<p align="center">
+  <strong>A full-stack ride booking app inspired by Uber, with separate flows for riders (users) and drivers (captains).</strong><br/>
+  Built with React, Tailwind CSS and GSAP on the front end, and Node.js, Express and MongoDB on the back end.
+</p>
 
-### Description
+<p align="center">
+  <img src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black" alt="React 18" />
+  <img src="https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white" alt="Vite 6" />
+  <img src="https://img.shields.io/badge/Tailwind%20CSS-4-38BDF8?logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4" />
+  <img src="https://img.shields.io/badge/GSAP-88CE02?logo=greensock&logoColor=black" alt="GSAP" />
+  <img src="https://img.shields.io/badge/Node.js-339933?logo=nodedotjs&logoColor=white" alt="Node.js" />
+  <img src="https://img.shields.io/badge/Express-000000?logo=express&logoColor=white" alt="Express" />
+  <img src="https://img.shields.io/badge/MongoDB-47A248?logo=mongodb&logoColor=white" alt="MongoDB" />
+  <img src="https://img.shields.io/badge/Status-Work%20in%20progress-orange" alt="Work in progress" />
+</p>
 
-Register a new user by creating a user account with provided information
+---
 
-### HTTP METHOD 
+## ✨ Features
 
-`POST`
+### 🔐 Auth for riders and captains
+- Separate **sign up / login** for users (riders) and captains (drivers)
+- Captain sign up also saves the **vehicle**: color, plate, capacity and type (car, motorcycle or auto)
+- Passwords hashed with **bcrypt**, sessions with **JWT** (cookie or `Authorization` header)
+- **Logout** puts the token on a blacklist that expires after 24 hours
+- Request validation with **express-validator**
+- **Protected routes** on the front end for the rider and captain home pages
 
-### Request Body
-The request body should be a JSON object with the following properties:
-- `fullName`: An object containing:
-  - `firstName` (string, required): The user's first name. Must be at least 3 characters long.
-  - `lastName` (string, optional): The user's last name. Must be at least 3 characters long.
-- `email` (string, required): The user's email address. Must be a valid email format and at least 5 characters long.
-- `password` (string, required): The user's password. Must be at least 5 characters long.
+### 🗺️ Ride booking flow (rider UI)
+- "Find a trip" panel with pick-up and destination inputs
+- Animated slide-up panels with **GSAP**: location search → choose a vehicle → confirm ride → looking for a driver → waiting for driver
+- Vehicle options with price and arrival time, ride summary with fare and payment method
 
-### Example Request
-```json
-{
-  "fullName": {
-    "firstName": "John",
-    "lastName": "Doe"
-  },
-  "email": "john.doe@example.com",
-  "password": "password123"
-}
+> **Status:** auth for both roles and the rider UI flow are done. The ride panels use sample data for now; live maps, fare calculation and real-time driver matching (Socket.io) are the next steps.
+
+## 🛠 Tech Stack
+
+| Part | Used |
+|---|---|
+| Front end | React 18, Vite 6, React Router 7, Context API |
+| Styling and animation | Tailwind CSS 4, GSAP (`@gsap/react`), Remix Icon |
+| HTTP | Axios |
+| Back end | Node.js, Express 4 |
+| Database | MongoDB + Mongoose (User, Captain, BlacklistToken) |
+| Auth and validation | JWT, bcrypt, cookie-parser, express-validator |
+
+## 📡 API Endpoints
+
+| Method | Endpoint | Auth | What it does |
+|---|---|---|---|
+| `POST` | `/users/register` | – | Register a rider |
+| `POST` | `/users/login` | – | Rider login |
+| `GET` | `/users/profile` | Rider | Rider profile |
+| `GET` | `/users/logout` | Rider | Rider logout |
+| `POST` | `/captains/register` | – | Register a captain with vehicle details |
+| `POST` | `/captains/login` | – | Captain login |
+| `GET` | `/captains/profile` | Captain | Captain profile |
+| `GET` | `/captains/logout` | Captain | Captain logout |
+
+Full request and response examples: [`Backend/README.md`](Backend/README.md).
+
+## 🗺️ Front-end Pages
+
+| Route | Page |
+|---|---|
+| `/` | Start screen |
+| `/login`, `/signup` | Rider auth |
+| `/captain-login`, `/captain-signup` | Captain auth |
+| `/home` | Rider home with the booking flow (protected) |
+| `/captain-home` | Captain home (protected) |
+| `/user/logout` | Rider logout |
+
+## 📁 Project Structure
+
+```
+UBER/
+├── Backend/
+│   ├── server.js, app.js
+│   ├── db/            # MongoDB connection
+│   ├── models/        # user, captain, blacklistToken
+│   ├── routes/        # user.routes, captain.routes
+│   ├── controllers/
+│   ├── services/
+│   └── middlewares/   # auth (user and captain)
+└── Frontend/
+    └── src/
+        ├── pages/       # Start, auth pages, Home, CaptainHome, protect wrappers
+        ├── components/  # LocationSearchPanel, VehiclePanel, ConfirmRide, LookingForDriver, WaitingForDriver
+        └── context/     # UserContext, CaptainContext
 ```
 
-### Responses
+## 🚀 Run Locally
 
-#### Success
-- **Status Code**: 201 Created
-- **Response Body**:
-  ```json
-  {
-    "token": "jwt_token_here",
-    "user": {
-      "_id": "user_id_here",
-      "fullName": {
-        "firstName": "John",
-        "lastName": "Doe"
-      },
-      "email": "john.doe@example.com"
-    }
-  }
-  ```
+**Requirements:** Node.js 18+ and MongoDB.
 
-#### Validation Errors
-- **Status Code**: 400 Bad Request
-- **Response Body**:
-  ```json
-  {
-    "errors": [
-      {
-        "msg": "Error message here",
-        "param": "parameter_name",
-        "location": "body"
-      }
-    ]
-  }
-  ```
+### Back end
 
-### Notes
-- The password is hashed before being stored in the database.
-- A JWT token is generated and returned upon successful registration.
-
-## `/users/login/` Endpoint
-
-### Description
-
-Authenticate a user and return a JWT token if the credentials are valid.
-
-### HTTP METHOD 
-
-`POST`
-
-### Request Body
-The request body should be a JSON object with the following properties:
-- `email` (string, required): The user's email address. Must be a valid email format.
-- `password` (string, required): The user's password. Must be at least 5 characters long.
-
-### Example Request
-```json
-{
-  "email": "john.doe@example.com",
-  "password": "password123"
-}
+```bash
+cd Backend
+npm install
+node server.js        # http://localhost:3000
 ```
 
-### Responses
+`Backend/.env`:
 
-#### Success
-- **Status Code**: 200 OK
-- **Response Body**:
-  ```json
-  {
-    "token": "jwt_token_here",
-    "user": {
-      "_id": "user_id_here",
-      "fullName": {
-        "firstName": "John",
-        "lastName": "Doe"
-      },
-      "email": "john.doe@example.com"
-    }
-  }
-  ```
+| Variable | What it is |
+|---|---|
+| `PORT` | Server port (default `3000`) |
+| `DB_CONNECT` | MongoDB connection string |
+| `JWT_SECRET` | Secret for signing JWTs |
 
-#### Validation Errors
-- **Status Code**: 400 Bad Request
-- **Response Body**:
-  ```json
-  {
-    "errors": [
-      {
-        "msg": "Error message here",
-        "param": "parameter_name",
-        "location": "body"
-      }
-    ]
-  }
-  ```
+### Front end
 
-#### Authentication Errors
-- **Status Code**: 401 Unauthorized
-- **Response Body**:
-  ```json
-  {
-    "message": "Invalid email or password"
-  }
-  ```
-
-### Notes
-- The password is compared with the hashed password stored in the database.
-- A JWT token is generated and returned upon successful authentication.
-
-## `/users/profile/` Endpoint
-
-### Description
-
-Retrieve the profile of the authenticated user.
-
-### HTTP METHOD 
-
-`GET`
-
-### Responses
-
-#### Success
-- **Status Code**: 200 OK
-- **Response Body**:
-  ```json
-  {
-    "_id": "user_id_here",
-    "fullName": {
-      "firstName": "John",
-      "lastName": "Doe"
-    },
-    "email": "john.doe@example.com"
-  }
-  ```
-
-#### Authentication Errors
-- **Status Code**: 401 Unauthorized
-- **Response Body**:
-  ```json
-  {
-    "message": "Authentication required"
-  }
-  ```
-
-### Notes
-- This endpoint requires a valid JWT token in the request headers.
-
-## `/users/logout/` Endpoint
-
-### Description
-
-Logout the authenticated user by invalidating the JWT token.
-
-### HTTP METHOD 
-
-`GET`
-
-### Responses
-
-#### Success
-- **Status Code**: 200 OK
-- **Response Body**:
-  ```json
-  {
-    "message": "Logged out"
-  }
-  ```
-
-#### Authentication Errors
-- **Status Code**: 401 Unauthorized
-- **Response Body**:
-  ```json
-  {
-    "message": "Authentication required"
-  }
-  ```
-
-### Notes
-- This endpoint requires a valid JWT token in the request headers.
-- The JWT token is added to a blacklist to prevent further use.
-
-## `/captains/register/` Endpoint
-
-### Description
-
-Register a new captain by creating a captain account with provided information.
-
-### HTTP METHOD 
-
-`POST`
-
-### Request Body
-The request body should be a JSON object with the following properties:
-- `fullName`: An object containing:
-  - `firstName` (string, required): The captain's first name. Must be at least 3 characters long.
-  - `lastName` (string, optional): The captain's last name. Must be at least 3 characters long.
-- `email` (string, required): The captain's email address. Must be a valid email format and at least 5 characters long.
-- `password` (string, required): The captain's password. Must be at least 5 characters long.
-- `vehicle`: An object containing:
-  - `color` (string, required): The vehicle's color. Must be at least 3 characters long.
-  - `plate` (string, required): The vehicle's plate number. Must be at least 3 characters long.
-  - `capacity` (number, required): The vehicle's capacity. Must be at least 1.
-  - `vehicleType` (string, required): The type of vehicle. Must be one of 'car', 'motorcycle', or 'auto'.
-
-### Example Request
-```json
-{
-  "fullName": {
-    "firstName": "Jane",
-    "lastName": "Doe"
-  },
-  "email": "jane.doe@example.com",
-  "password": "password123",
-  "vehicle": {
-    "color": "red",
-    "plate": "ABC123",
-    "capacity": 4,
-    "vehicleType": "car"
-  }
-}
+```bash
+cd Frontend
+npm install
+npm run dev
 ```
 
-### Responses
+`Frontend/.env`:
 
-#### Success
-- **Status Code**: 201 Created
-- **Response Body**:
-  ```json
-  {
-    "token": "jwt_token_here",
-    "captain": {
-      "_id": "captain_id_here",
-      "fullName": {
-        "firstName": "Jane",
-        "lastName": "Doe"
-      },
-      "email": "jane.doe@example.com",
-      "vehicle": {
-        "color": "red",
-        "plate": "ABC123",
-        "capacity": 4,
-        "vehicleType": "car"
-      }
-    }
-  }
-  ```
+| Variable | What it is |
+|---|---|
+| `VITE_BASE_URL` | Back-end URL, e.g. `http://localhost:3000` |
 
-#### Validation Errors
-- **Status Code**: 400 Bad Request
-- **Response Body**:
-  ```json
-  {
-    "errors": [
-      {
-        "msg": "Error message here",
-        "param": "parameter_name",
-        "location": "body"
-      }
-    ]
-  }
-  ```
+## 👤 Developer
 
-### Notes
-- The password is hashed before being stored in the database.
-- A JWT token is generated and returned upon successful registration.
-
-## `/captains/login/` Endpoint
-
-### Description
-
-Authenticate a captain and return a JWT token if the credentials are valid.
-
-### HTTP METHOD 
-
-`POST`
-
-### Request Body
-The request body should be a JSON object with the following properties:
-- `email` (string, required): The captain's email address. Must be a valid email format.
-- `password` (string, required): The captain's password. Must be at least 5 characters long.
-
-### Example Request
-```json
-{
-  "email": "jane.doe@example.com",
-  "password": "password123"
-}
-```
-
-### Responses
-
-#### Success
-- **Status Code**: 200 OK
-- **Response Body**:
-  ```json
-  {
-    "token": "jwt_token_here",
-    "captain": {
-      "_id": "captain_id_here",
-      "fullName": {
-        "firstName": "Jane",
-        "lastName": "Doe"
-      },
-      "email": "jane.doe@example.com",
-      "vehicle": {
-        "color": "red",
-        "plate": "ABC123",
-        "capacity": 4,
-        "vehicleType": "car"
-      }
-    }
-  }
-  ```
-
-#### Validation Errors
-- **Status Code**: 400 Bad Request
-- **Response Body**:
-  ```json
-  {
-    "errors": [
-      {
-        "msg": "Error message here",
-        "param": "parameter_name",
-        "location": "body"
-      }
-    ]
-  }
-  ```
-
-#### Authentication Errors
-- **Status Code**: 401 Unauthorized
-- **Response Body**:
-  ```json
-  {
-    "message": "Invalid email or password"
-  }
-  ```
-
-### Notes
-- The password is compared with the hashed password stored in the database.
-- A JWT token is generated and returned upon successful authentication.
-
-## `/captains/profile/` Endpoint
-
-### Description
-
-Retrieve the profile of the authenticated captain.
-
-### HTTP METHOD 
-
-`GET`
-
-### Responses
-
-#### Success
-- **Status Code**: 200 OK
-- **Response Body**:
-  ```json
-  {
-    "_id": "captain_id_here",
-    "fullName": {
-      "firstName": "Jane",
-      "lastName": "Doe"
-    },
-    "email": "jane.doe@example.com",
-    "vehicle": {
-      "color": "red",
-      "plate": "ABC123",
-      "capacity": 4,
-      "vehicleType": "car"
-    }
-  }
-  ```
-
-#### Authentication Errors
-- **Status Code**: 401 Unauthorized
-- **Response Body**:
-  ```json
-  {
-    "message": "Authentication required"
-  }
-  ```
-
-### Notes
-- This endpoint requires a valid JWT token in the request headers.
-
-## `/captains/logout/` Endpoint
-
-### Description
-
-Logout the authenticated captain by invalidating the JWT token.
-
-### HTTP METHOD 
-
-`GET`
-
-### Responses
-
-#### Success
-- **Status Code**: 200 OK
-- **Response Body**:
-  ```json
-  {
-    "message": "Logout success"
-  }
-  ```
-
-#### Authentication Errors
-- **Status Code**: 401 Unauthorized
-- **Response Body**:
-  ```json
-  {
-    "message": "Authentication required"
-  }
-  ```
-
-### Notes
-- This endpoint requires a valid JWT token in the request headers.
-- The JWT token is added to a blacklist to prevent further use.
+**Hari Krishan** ([@harry0x](https://github.com/harry0x)), Full-Stack Developer
